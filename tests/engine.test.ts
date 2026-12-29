@@ -121,6 +121,10 @@ describe('Kurzformen von Firmen', () => {
     expect(anonymize('Nordwind Logistik liefert: a@mail.nordwind-logistik.example').out).toBe('[FIRMA_1] liefert: [EMAIL_1]');
     expect(anonymize('Das Web ist groß, Posteo auch. x@web.de').out).toBe('Das Web ist groß, Posteo auch. [EMAIL_1]');
   });
+  it('trennt Person und Firma bei „von“, aber nicht bei Adelsnamen', () => {
+    expect(anonymize('Herr Lorenz von Siemens ruft an.').out).toBe('Herr [PERSON_1] von [FIRMA_1] ruft an.');
+    expect(anonymize('Herr Lorenz von Hohenfels ruft an.').out).toBe('Herr [PERSON_1] ruft an.');
+  });
   it('ordnet einen Nachnamen weiter der Person zu', () => {
     const text = 'Klaus Weber leitet Weber Maschinenbau. Weber ist zufrieden.';
     expect(anonymize(text, detect(text, [model(text, 'Klaus Weber', 'PERSON'), model(text, 'Weber Maschinenbau', 'FIRMA')])).out).toBe('[PERSON_1] leitet [FIRMA_1]. [PERSON_1_NACHNAME] ist zufrieden.');

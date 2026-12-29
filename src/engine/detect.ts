@@ -103,7 +103,16 @@ export function resolve(text: string, candidates: Span[]): Span[] {
 
 export function detect(text: string, modelSpans: Span[] = [], manual: ManualTerm[] = [], known: ManualTerm[] = []): Span[] {
   const manualSpans = manual.flatMap(({ value, type }) => occurrences(text, value, type, PRIORITY.manual));
-  let spans = resolve(text, [...manualSpans, ...findByRules(text), ...modelSpans, ...companiesFromDomains(text)]);
+  const candidates = [...findByRules(text), ...modelSpans, ...companiesFromDomains(text)];
+  const companies = candidates.filter((s) => s.type === 'FIRMA');
+  // „Herr Lorenz von Siemens“: Ist das Wort nach „von“ eine Firma, gehört es nicht zum Namen.
+  const separated = candidates.map((span) => {
+    const match = span.type === 'PERSON' && /^(.+?)\s+(?:von|vom)(?:\s+der)?\s+/su.exec(text.slice(span.start, span.end));
+    if (!match) return span;
+    const next = span.start + match[0].length;
+    return companies.some((c) => c.start === next) ? { ...span, end: span.start + match[1].length } : span;
+  });
+  let spans = resolve(text, [...manualSpans, ...separated]);
 
   const nameWords = new Set<string>();
   const people = [...spans.filter((s) => s.type === 'PERSON').map((s) => text.slice(s.start, s.end)), ...known.filter((k) => k.type === 'PERSON').map((k) => k.value)];
