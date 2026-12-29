@@ -76,11 +76,11 @@ function settle(spans: Span[] | null) {
 }
 
 worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
-  if (data.kind === 'loading') setModelState('loading', `Namenserkennung wird geladen: ${data.percent} %`);
-  else if (data.kind === 'ready') setModelState('ready', 'Namenserkennung bereit, läuft lokal');
+  if (data.kind === 'loading') setModelState('loading', `Wird vorbereitet: ${data.percent} %`);
+  else if (data.kind === 'ready') setModelState('ready', 'Bereit');
   else if (data.kind === 'failed') {
     console.error(data.message);
-    setModelState('failed', 'Namenserkennung nicht verfügbar');
+    setModelState('failed', 'Erkennung nicht verfügbar');
     settle(null);
   } else if (data.id !== pending?.id) return;
   else if (data.kind === 'progress') {
@@ -93,7 +93,7 @@ worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
 };
 worker.onerror = (event) => {
   console.error(event.message);
-  setModelState('failed', 'Namenserkennung nicht verfügbar');
+  setModelState('failed', 'Erkennung nicht verfügbar');
   settle(null);
 };
 
@@ -123,7 +123,7 @@ async function anonymize() {
   if (!value.trim()) return;
   const thisRun = ++run;
   runButton.disabled = true;
-  $('run-status').textContent = modelState === 'loading' ? 'Startet, sobald die Namenserkennung geladen ist' : 'Text wird geprüft';
+  $('run-status').textContent = modelState === 'loading' ? 'Es geht los, sobald Anonymat bereit ist' : 'Ihr Text wird geprüft';
   const spans = await runModel(value);
   if (thisRun !== run) return;
 
@@ -137,7 +137,7 @@ async function anonymize() {
   modelSpans = spans ?? [];
   const warning = $('review-warning');
   warning.hidden = spans !== null;
-  warning.textContent = 'Die Namenserkennung war nicht verfügbar. Es wurden nur feste Regeln angewendet, Namen und Firmen können fehlen. Bitte besonders genau prüfen.';
+  warning.textContent = 'Die Erkennung von Namen und Firmen hat nicht funktioniert. Bitte prüfen Sie den Text besonders genau oder laden Sie die Seite neu.';
   $('review').hidden = false;
   render();
   $('review').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -145,6 +145,7 @@ async function anonymize() {
 
 async function openFile(file: File | undefined) {
   if (!file) return;
+  if (location.hash !== '#text') location.hash = 'text';
   const error = $('input-error');
   error.hidden = true;
   $('run-status').textContent = `„${file.name}“ wird gelesen`;
@@ -191,6 +192,12 @@ addEventListener('drop', (event) => {
   event.preventDefault();
   input.classList.remove('drop');
   void openFile(event.dataTransfer.files[0]);
+});
+
+// Beim Wechsel von der Startseite direkt losschreiben können
+addEventListener('hashchange', () => {
+  scrollTo({ top: 0, behavior: 'instant' });
+  if (location.hash === '#text' && !input.value) input.focus({ preventScroll: true });
 });
 
 // ---------- 2. Prüfen ----------
@@ -258,7 +265,7 @@ function render() {
       return label;
     }),
   );
-  if (!counts.size) $('types').textContent = 'Nichts gefunden. Bitte prüfen Sie den Text selbst und ergänzen Sie fehlende Begriffe.';
+  if (!counts.size) $('types').textContent = 'Nichts gefunden. Bitte prüfen Sie den Text selbst und ergänzen Sie fehlende Wörter.';
   renderRestored();
 }
 
@@ -298,7 +305,7 @@ $('add-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const field = $<HTMLInputElement>('add-value');
   const added = addTerm(field.value, $<HTMLSelectElement>('add-type').value as EntityType);
-  field.setCustomValidity(added ? '' : 'Dieser Begriff kommt so nicht als ganzes Wort im Text vor.');
+  field.setCustomValidity(added ? '' : 'Dieses Wort kommt so nicht im Text vor.');
   field.reportValidity();
   if (added) field.value = '';
 });
@@ -398,8 +405,8 @@ function renderRestored() {
   const status = $('restore-status');
   status.hidden = !answer.value.trim() || (count > 0 && !unknown.length);
   status.textContent = unknown.length
-    ? `Kein Original bekannt für: ${unknown.join(', ')}. ${current.size ? 'Diese Platzhalter bleiben stehen.' : 'Laden Sie zuerst den passenden Schlüssel.'}`
-    : 'In dieser Antwort kommen keine Platzhalter vor.';
+    ? `Unbekannte Platzhalter: ${unknown.join(', ')}. ${current.size ? 'Diese Platzhalter bleiben stehen.' : 'Öffnen Sie unten zuerst die passende Zuordnung.'}`
+    : 'In dieser Antwort kommen keine Platzhalter vor. Sie bleibt unverändert.';
 }
 answer.addEventListener('input', renderRestored);
 $('copy-restored').addEventListener('click', () => void copy($('copy-restored'), restoredText));
@@ -408,7 +415,7 @@ $('copy-restored').addEventListener('click', () => void copy($('copy-restored'),
 
 function renderKey() {
   const n = committed.size;
-  $('key-status').textContent = n ? `${n} ${n === 1 ? 'Zuordnung' : 'Zuordnungen'} gespeichert` : 'Noch keine Zuordnungen. Sie entstehen, sobald Sie einen anonymisierten Text kopieren.';
+  $('key-status').textContent = n ? `Zurzeit ${n === 1 ? 'ist 1 Platzhalter' : `sind ${n} Platzhalter`} gemerkt.` : 'Noch nichts gemerkt. Das geschieht, sobald Sie einen anonymisierten Text kopieren.';
   $<HTMLButtonElement>('export').disabled = !n;
 }
 
@@ -416,7 +423,7 @@ $('export').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([serializeVault(committed)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `anonymat-schluessel-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `anonymat-zuordnung-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -429,18 +436,18 @@ importInput.addEventListener('change', async () => {
   if (!file) return;
   try {
     const loaded = new Vault(parseVault(await file.text()));
-    if (committed.size && !confirm('Der geladene Schlüssel ersetzt den aktuellen. Fortfahren?')) return;
+    if (committed.size && !confirm('Die geöffnete Zuordnung ersetzt die aktuelle. Fortfahren?')) return;
     current = loaded;
     commit();
     if ($('review').hidden) renderRestored();
     else render();
   } catch {
-    $('key-status').textContent = 'Diese Datei ist kein gültiger Schlüssel.';
+    $('key-status').textContent = 'Diese Datei enthält keine Zuordnung von Anonymat.';
   }
 });
 
 $('reset').addEventListener('click', () => {
-  if (!confirm('Text, Antwort und Schlüssel löschen? Platzhalter lassen sich danach nur mit einer gespeicherten Schlüsseldatei zurückübersetzen.')) return;
+  if (!confirm('Text, Antwort und Zuordnung löschen? Die echten Angaben lassen sich danach nur mit einer gespeicherten Zuordnung wieder einsetzen.')) return;
   sessionStorage.removeItem(STORAGE_KEY);
   committed = new Vault();
   current = new Vault();
@@ -458,7 +465,7 @@ $('reset').addEventListener('click', () => {
   renderKey();
 });
 
-setModelState('loading', 'Namenserkennung wird geladen');
+setModelState('loading', 'Wird vorbereitet');
 invalidate();
 renderRestored();
 renderKey();

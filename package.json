@@ -20,6 +20,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/source-sans-3": "^6.0.1",
     "@huggingface/transformers": "^4.3.2",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438"

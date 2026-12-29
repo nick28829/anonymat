@@ -3,104 +3,133 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Persönliche Daten vor der Nutzung von KI-Modellen ersetzen und danach wieder einsetzen. Komplett im Browser." />
+    <meta name="description" content="Namen, Firmen und Kontodaten vor der Nutzung von KI ersetzen und danach wieder einsetzen. Ihr Text bleibt in Ihrem Browser." />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
-    <title>Anonymat: Texte für KI-Modelle anonymisieren</title>
+    <title>Anonymat: Mit KI arbeiten, ohne Namen preiszugeben</title>
   </head>
   <body>
     <header class="top">
-      <div class="brand"><span aria-hidden="true" class="logo"></span>Anonymat</div>
-      <p id="model-status" class="status" role="status"></p>
+      <div class="wrap">
+        <a class="brand" href="#" aria-label="Anonymat, zur Startseite"><img src="/icon.svg" alt="" width="36" height="36" />Anonymat</a>
+        <p id="model-status" class="status" role="status"></p>
+      </div>
     </header>
 
     <main>
-      <h1>Texte anonymisieren, KI fragen, <span class="marker">Klarnamen</span> zurückholen</h1>
-      <p class="lead">Ihr Text bleibt in diesem Browser. Kopieren Sie nur die anonymisierte Fassung in ChatGPT, Claude oder ein anderes Modell.</p>
-
-      <section aria-labelledby="h-input">
-        <div class="section-head">
-          <h2 id="h-input">1. Original einfügen</h2>
-          <div class="actions">
-            <button type="button" id="example" class="quiet">Beispiel laden</button>
-            <button type="button" id="pick-file">Datei öffnen</button>
-            <input type="file" id="file" hidden />
+      <div class="hero">
+        <div class="wrap">
+          <div>
+            <h1>Mit KI arbeiten, ohne Namen preiszugeben</h1>
+            <p class="lead">Anonymat ersetzt Namen, Firmen und Kontodaten in Ihrem Text durch Platzhalter. Fügen Sie danach die Antwort der KI ein, und die echten Angaben stehen wieder an ihrem Platz.</p>
+            <a class="button primary start" href="#text">Text anonymisieren</a>
+            <p class="promise">Ihr Text wird nur in Ihrem Browser verarbeitet und nicht an uns oder andere übertragen.</p>
+          </div>
+          <div class="sample" aria-hidden="true">
+            <p><span>Ihr Text</span>Frau <mark>Krüger</mark> von <mark>Holzbau Lang</mark> bittet um ein Angebot.</p>
+            <p><span>Das sieht die KI</span>Frau <b>[PERSON_1]</b> von <b>[FIRMA_1]</b> bittet um ein Angebot.</p>
           </div>
         </div>
-        <textarea id="input" rows="9" spellcheck="false" aria-labelledby="h-input" placeholder="Text einfügen oder Datei hierher ziehen (Text, CSV, Word, PDF)"></textarea>
-        <p id="input-error" class="notice error" role="alert" hidden></p>
-        <div class="row">
-          <button type="button" id="run" class="primary" disabled>Anonymisieren</button>
-          <span id="run-status" class="hint" role="status"></span>
-        </div>
-      </section>
+      </div>
 
-      <section id="review" aria-labelledby="h-review" hidden>
-        <div class="section-head"><h2 id="h-review">2. Prüfen und kopieren</h2></div>
-        <p id="review-warning" class="notice" role="alert" hidden></p>
-        <div class="panes">
-          <div class="pane">
-            <h3>Original</h3>
-            <p class="hint">Klick auf eine Markierung hebt sie auf. Übersehenes einfach mit der Maus markieren.</p>
-            <div id="source" class="text"></div>
+      <div id="text" class="wrap steps">
+        <section aria-labelledby="h-input">
+          <div class="section-head">
+            <h2 id="h-input"><span class="num">1</span>Text einfügen</h2>
+            <div class="actions">
+              <button type="button" id="example" class="quiet">Beispiel ansehen</button>
+              <button type="button" id="pick-file">Datei öffnen</button>
+              <input type="file" id="file" hidden />
+            </div>
           </div>
-          <div class="pane">
-            <h3>Anonymisiert</h3>
-            <p class="hint">Nur diese Fassung an das KI-Modell geben.</p>
-            <div id="output" class="text" tabindex="0" role="region" aria-label="Anonymisierter Text"></div>
+          <textarea id="input" rows="6" spellcheck="false" aria-labelledby="h-input" placeholder="Zum Beispiel eine E-Mail, einen Brief oder ein Protokoll. Sie können auch eine Word-, PDF- oder Textdatei hierher ziehen."></textarea>
+          <p id="input-error" class="notice error" role="alert" hidden></p>
+          <div class="row">
+            <button type="button" id="run" class="primary" disabled>Anonymisieren</button>
+            <span id="run-status" class="hint" role="status"></span>
           </div>
-        </div>
-        <div class="row">
-          <button type="button" id="copy" class="primary">Anonymisierten Text kopieren</button>
-          <label class="check"><input type="checkbox" id="hint-toggle" checked /> Hinweis zu Platzhaltern voranstellen</label>
-        </div>
-        <fieldset class="types">
-          <legend>Was wird ersetzt?</legend>
-          <div id="types"></div>
-        </fieldset>
-        <form id="add-form" class="add">
-          <label for="add-value">Weiteren Begriff ersetzen</label>
-          <input id="add-value" type="text" autocomplete="off" spellcheck="false" />
-          <select id="add-type" aria-label="Kategorie"></select>
-          <button type="submit">Ersetzen</button>
-        </form>
-      </section>
+        </section>
 
-      <section aria-labelledby="h-answer">
-        <div class="section-head"><h2 id="h-answer">3. Antwort zurückübersetzen</h2></div>
-        <div class="panes">
-          <div class="pane">
-            <h3><label for="answer">Antwort des KI-Modells</label></h3>
-            <textarea id="answer" rows="12" spellcheck="false" placeholder="Antwort mit Platzhaltern wie [PERSON_1] einfügen"></textarea>
+        <section id="review" aria-labelledby="h-review" hidden>
+          <div class="section-head"><h2 id="h-review"><span class="num">2</span>Prüfen und kopieren</h2></div>
+          <p id="review-warning" class="notice" role="alert" hidden></p>
+          <div class="panes">
+            <div class="pane">
+              <h3>Ihr Text</h3>
+              <p class="hint">Gelb markierte Stellen werden ersetzt. Ein Klick darauf nimmt die Stelle aus. Fehlt etwas, markieren Sie es mit der Maus.</p>
+              <div id="source" class="text"></div>
+            </div>
+            <div class="pane">
+              <h3>Das sieht die KI</h3>
+              <p class="hint">Lesen Sie diese Fassung kurz durch, bevor Sie sie kopieren und zum Beispiel in ChatGPT oder Copilot einfügen.</p>
+              <div id="output" class="text" tabindex="0" role="region" aria-label="Anonymisierter Text"></div>
+            </div>
           </div>
-          <div class="pane">
-            <h3>Mit Klarnamen</h3>
-            <div id="restored" class="text" tabindex="0" role="region" aria-label="Antwort mit Klarnamen"></div>
+          <div class="row">
+            <button type="button" id="copy" class="primary">Anonymisierten Text kopieren</button>
+            <label class="check"><input type="checkbox" id="hint-toggle" checked /> Der KI die Platzhalter kurz erklären (empfohlen)</label>
           </div>
-        </div>
-        <p id="restore-status" class="notice" role="status" hidden></p>
-        <div class="row"><button type="button" id="copy-restored" class="primary" disabled>Mit Klarnamen kopieren</button></div>
-      </section>
+          <details class="more">
+            <summary>Auswahl anpassen</summary>
+            <fieldset class="types">
+              <legend>Diese Angaben ersetzen</legend>
+              <div id="types"></div>
+            </fieldset>
+            <form id="add-form" class="add">
+              <label for="add-value">Weiteres Wort ersetzen</label>
+              <input id="add-value" type="text" autocomplete="off" spellcheck="false" />
+              <select id="add-type" aria-label="Art der Angabe"></select>
+              <button type="submit">Ersetzen</button>
+            </form>
+          </details>
+        </section>
 
-      <section aria-labelledby="h-key" class="key">
-        <h2 id="h-key">Schlüssel</h2>
-        <p>Der Schlüssel verbindet Platzhalter mit den echten Werten. Er bleibt erhalten, bis Sie diesen Tab schließen, und gilt auch für Folgetexte. Speichern Sie ihn als Datei, wenn Sie später weiterarbeiten möchten. Die Datei enthält die echten Daten im Klartext.</p>
-        <p id="key-status" class="hint" role="status"></p>
-        <div class="row">
-          <button type="button" id="export">Schlüssel speichern</button>
-          <button type="button" id="import">Schlüssel laden</button>
-          <input type="file" id="import-file" accept=".json,application/json" hidden />
-          <button type="button" id="reset" class="danger">Alles löschen</button>
-        </div>
-      </section>
+        <section class="review-empty" aria-labelledby="h-review-empty">
+          <h2 id="h-review-empty"><span class="num">2</span>Prüfen und kopieren</h2>
+          <p>Sobald Sie auf „Anonymisieren“ klicken, sehen Sie hier, was ersetzt wurde.</p>
+        </section>
 
-      <footer>
-        <p>Die Erkennung kombiniert feste Regeln mit einem kleinen Sprachmodell und kann Angaben übersehen. Lesen Sie die anonymisierte Fassung, bevor Sie sie weitergeben. Auch ohne Namen kann der Zusammenhang Rückschlüsse auf Personen erlauben.</p>
-      </footer>
+        <section aria-labelledby="h-answer">
+          <div class="section-head"><h2 id="h-answer"><span class="num">3</span>Antwort der KI einfügen</h2></div>
+          <div class="panes">
+            <div class="pane">
+              <h3><label for="answer">Antwort der KI</label></h3>
+              <textarea id="answer" rows="10" spellcheck="false" placeholder="Fügen Sie hier die Antwort ein, so wie die KI sie geschrieben hat."></textarea>
+            </div>
+            <div class="pane">
+              <h3>Mit den echten Angaben</h3>
+              <div id="restored" class="text" tabindex="0" role="region" aria-label="Antwort mit den echten Angaben"></div>
+            </div>
+          </div>
+          <p id="restore-status" class="notice" role="status" hidden></p>
+          <div class="row"><button type="button" id="copy-restored" class="primary" disabled>Fertigen Text kopieren</button></div>
+        </section>
+
+        <details class="later">
+          <summary>Später weiterarbeiten oder alles löschen</summary>
+          <p>Anonymat merkt sich, welcher Platzhalter für welche Angabe steht, bis Sie dieses Browserfenster schließen. Möchten Sie die Antwort der KI erst später einfügen, speichern Sie diese Zuordnung als Datei. Bewahren Sie die Datei vertraulich auf, denn sie enthält die echten Angaben.</p>
+          <p id="key-status" class="hint" role="status"></p>
+          <div class="row">
+            <button type="button" id="export">Zuordnung speichern</button>
+            <button type="button" id="import">Zuordnung öffnen</button>
+            <input type="file" id="import-file" accept=".json,application/json" hidden />
+            <button type="button" id="reset" class="danger">Alles löschen</button>
+          </div>
+        </details>
+      </div>
     </main>
 
+    <footer>
+      <div class="wrap">
+        <p><strong>Bitte prüfen Sie jeden Text selbst.</strong> Die automatische Erkennung kann Angaben übersehen. Auch ohne Namen lässt der Zusammenhang manchmal erkennen, um wen es geht.</p>
+        <p class="source">Anonymat ist kostenlos und quelloffen.<br /><a href="https://github.com/nick28829/anonymat" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub ansehen</a></p>
+      </div>
+    </footer>
+
     <div id="selection-menu" class="menu" hidden>
-      <select id="selection-type" aria-label="Kategorie"></select>
+      <select id="selection-type" aria-label="Art der Angabe"></select>
       <button type="button" id="selection-add" class="primary">Ersetzen</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
